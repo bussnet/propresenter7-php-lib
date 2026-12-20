@@ -239,6 +239,18 @@ ProFileGenerator::generateAndWrite('output.pro', 'Song Name', $groups, $arrangem
 // Text with translation
 ['text' => 'English lyrics', 'translation' => 'Deutsche Lyrics']
 
+// Translation with its own box and its own run style. 'textBounds' places the
+// ORIGINAL block, 'translationBounds' the TRANSLATION block and
+// 'translationTextStyle' styles the TRANSLATION run only. Omitting a key keeps
+// the historic fixed value, so existing output stays byte-identical.
+[
+    'text'                 => 'English lyrics',
+    'translation'          => 'Deutsche Lyrics',
+    'textBounds'           => ['y' => 200, 'height' => 300],
+    'translationBounds'    => ['y' => 540, 'height' => 240],
+    'translationTextStyle' => ['fontSize' => 40, 'color' => [180, 180, 180]],
+]
+
 // Text with macro
 ['text' => 'Lyrics', 'macro' => ['name' => 'Macro Name', 'uuid' => 'macro-uuid']]
 

@@ -233,6 +233,23 @@ final class ProFileGenerator
         return $applicationInfo;
     }
 
+    /**
+     * Build one cue (slide) from a slideData array. All keys are optional.
+     *
+     * Recognised keys: 'text', 'translation', 'subtitle', 'textBounds',
+     * 'textStyle', 'translationBounds', 'translationTextStyle', 'imageOnly',
+     * 'image', 'background', 'media', 'format', 'mediaWidth', 'mediaHeight',
+     * 'bundleRelative', 'clock', 'timer', 'macro', 'label', 'completion'.
+     *
+     * On a slide WITHOUT 'translation', 'textBounds' places the single text
+     * element. On a slide WITH 'translation' two elements are emitted and
+     * 'textBounds' places the ORIGINAL one, 'translationBounds' the TRANSLATION
+     * one, and 'translationTextStyle' replaces 'textStyle' for the TRANSLATION
+     * run only. Every one of the three is optional: a missing key keeps the
+     * historic fixed value, so existing output stays byte-identical.
+     *
+     * @param  array<string, mixed>  $slideData
+     */
     private static function buildCue(string $cueUuid, array $slideData): Cue
     {
         $elements = [];
@@ -251,21 +268,41 @@ final class ProFileGenerator
             $textStyle = is_array($slideData['textStyle'] ?? null) ? $slideData['textStyle'] : [];
 
             if ($hasTranslation) {
-                // The style applies to BOTH runs; the bounds stay the fixed
-                // two-line layout. An empty style keeps the historic bytes.
+                // Optional per-slide placement and styling. Without the keys the
+                // ORIGINAL run keeps 150/99.543 1620x182.946, the TRANSLATION run
+                // keeps 150/303.166 1620x113.889 and both share $textStyle, so
+                // existing output stays byte-identical.
+                $originalBounds = self::rectFromBounds(
+                    is_array($slideData['textBounds'] ?? null) ? $slideData['textBounds'] : [],
+                    150,
+                    99.543,
+                    1620,
+                    182.946,
+                );
+                $translationBounds = self::rectFromBounds(
+                    is_array($slideData['translationBounds'] ?? null) ? $slideData['translationBounds'] : [],
+                    150,
+                    303.166,
+                    1620,
+                    113.889,
+                );
+                $translationTextStyle = is_array($slideData['translationTextStyle'] ?? null)
+                    ? $slideData['translationTextStyle']
+                    : $textStyle;
+
                 $elements[] = self::buildSlideElement(
                     'Orginal',
                     (string) $slideData['text'],
-                    self::buildOriginalBounds(),
+                    $originalBounds,
                     null,
                     $textStyle,
                 );
                 $elements[] = self::buildSlideElement(
                     'Deutsch',
                     (string) $slideData['translation'],
-                    self::buildTranslationBounds(),
+                    $translationBounds,
                     null,
-                    $textStyle,
+                    $translationTextStyle,
                 );
             } else {
                 $subtitle = isset($slideData['subtitle']) && $slideData['subtitle'] !== null
@@ -946,40 +983,6 @@ final class ProFileGenerator
         $size = new Size();
         $size->setWidth(1620);
         $size->setHeight(880);
-
-        $rect = new Rect();
-        $rect->setOrigin($origin);
-        $rect->setSize($size);
-
-        return $rect;
-    }
-
-    private static function buildOriginalBounds(): Rect
-    {
-        $origin = new Point();
-        $origin->setX(150);
-        $origin->setY(99.543);
-
-        $size = new Size();
-        $size->setWidth(1620);
-        $size->setHeight(182.946);
-
-        $rect = new Rect();
-        $rect->setOrigin($origin);
-        $rect->setSize($size);
-
-        return $rect;
-    }
-
-    private static function buildTranslationBounds(): Rect
-    {
-        $origin = new Point();
-        $origin->setX(150);
-        $origin->setY(303.166);
-
-        $size = new Size();
-        $size->setWidth(1620);
-        $size->setHeight(113.889);
 
         $rect = new Rect();
         $rect->setOrigin($origin);

@@ -6,6 +6,7 @@ namespace ProPresenter\Parser;
 
 use Rv\Data\Graphics\Element as GraphicsElement;
 use Rv\Data\Graphics\Text;
+use Rv\Data\Graphics\Text\VerticalAlignment;
 
 /**
  * Read wrapper around a Graphics\Element that contains text.
@@ -26,6 +27,69 @@ class TextElement
     public function getName(): string
     {
         return $this->element->getName();
+    }
+
+    /**
+     * Bounds of this element as an ['x','y','width','height'] array, or null
+     * when the element carries none. Works for every element of a slide, so a
+     * translated slide can read back the ORIGINAL and the TRANSLATION box.
+     *
+     * @return array{x: float, y: float, width: float, height: float}|null
+     */
+    public function getBounds(): ?array
+    {
+        $bounds = $this->element->getBounds();
+
+        if ($bounds === null) {
+            return null;
+        }
+
+        return [
+            'x' => $bounds->getOrigin()?->getX() ?? 0.0,
+            'y' => $bounds->getOrigin()?->getY() ?? 0.0,
+            'width' => $bounds->getSize()?->getWidth() ?? 0.0,
+            'height' => $bounds->getSize()?->getHeight() ?? 0.0,
+        ];
+    }
+
+    /**
+     * Horizontal alignment ("left"|"center"|"right") of this element, read back
+     * from its RTF paragraph control word, or null without RTF.
+     */
+    public function getAlign(): ?string
+    {
+        $rtf = $this->getRtfData();
+
+        if ($rtf === '') {
+            return null;
+        }
+
+        if (str_contains($rtf, '\ql')) {
+            return 'left';
+        }
+
+        if (str_contains($rtf, '\qr')) {
+            return 'right';
+        }
+
+        return 'center';
+    }
+
+    /**
+     * Vertical alignment ("top"|"middle"|"bottom") of this element, or null when
+     * it carries no text message.
+     */
+    public function getVerticalAlign(): ?string
+    {
+        if (! $this->element->hasText()) {
+            return null;
+        }
+
+        return match ($this->element->getText()->getVerticalAlignment()) {
+            VerticalAlignment::VERTICAL_ALIGNMENT_TOP => 'top',
+            VerticalAlignment::VERTICAL_ALIGNMENT_BOTTOM => 'bottom',
+            default => 'middle',
+        };
     }
 
     /**

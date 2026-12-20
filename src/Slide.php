@@ -11,7 +11,6 @@ use Rv\Data\Action\MacroType;
 use Rv\Data\CollectionElementType;
 use Rv\Data\Cue;
 use Rv\Data\Graphics\Element as GraphicsElement;
-use Rv\Data\Graphics\Text\VerticalAlignment;
 use Rv\Data\Media;
 use Rv\Data\Slide\Element\DataLink\ClockText;
 use Rv\Data\Slide\Element\DataLink\TimerText;
@@ -318,18 +317,7 @@ class Slide
      */
     public function getTextElementBounds(): ?array
     {
-        $bounds = $this->findPlainTextGraphicsElement()?->getBounds();
-
-        if ($bounds === null) {
-            return null;
-        }
-
-        return [
-            'x' => $bounds->getOrigin()?->getX() ?? 0.0,
-            'y' => $bounds->getOrigin()?->getY() ?? 0.0,
-            'width' => $bounds->getSize()?->getWidth() ?? 0.0,
-            'height' => $bounds->getSize()?->getHeight() ?? 0.0,
-        ];
+        return $this->plainTextElement()?->getBounds();
     }
 
     /**
@@ -338,21 +326,7 @@ class Slide
      */
     public function getTextElementAlign(): ?string
     {
-        $rtf = $this->findPlainTextGraphicsElement()?->getText()?->getRtfData();
-
-        if ($rtf === null || $rtf === '') {
-            return null;
-        }
-
-        if (str_contains($rtf, '\ql')) {
-            return 'left';
-        }
-
-        if (str_contains($rtf, '\qr')) {
-            return 'right';
-        }
-
-        return 'center';
+        return $this->plainTextElement()?->getAlign();
     }
 
     /**
@@ -361,17 +335,17 @@ class Slide
      */
     public function getTextElementVerticalAlign(): ?string
     {
-        $text = $this->findPlainTextGraphicsElement()?->getText();
+        return $this->plainTextElement()?->getVerticalAlign();
+    }
 
-        if ($text === null) {
-            return null;
-        }
+    /**
+     * The first plain TEXT element wrapped as a TextElement, or null.
+     */
+    private function plainTextElement(): ?TextElement
+    {
+        $graphicsElement = $this->findPlainTextGraphicsElement();
 
-        return match ($text->getVerticalAlignment()) {
-            VerticalAlignment::VERTICAL_ALIGNMENT_TOP => 'top',
-            VerticalAlignment::VERTICAL_ALIGNMENT_BOTTOM => 'bottom',
-            default => 'middle',
-        };
+        return $graphicsElement === null ? null : new TextElement($graphicsElement);
     }
 
     /**

@@ -207,8 +207,10 @@ Every entry of a group's `slides` array is a `slideData` array. All keys are opt
 | `text` | `string` | Main slide text (multi-line allowed). |
 | `translation` | `string` | Second text element; renders original + translation side by side. |
 | `subtitle` | `string` | Smaller non-bold second run below `text` (ignored when `translation` is set). |
-| `textBounds` | `array` | Explicit placement of the plain text element (see below). |
+| `textBounds` | `array` | Explicit placement of the plain text element — of the ORIGINAL block on a translated slide (see below). |
 | `textStyle` | `array` | Explicit alignment of the plain text element (see below). |
+| `translationBounds` | `array` | Explicit placement of the TRANSLATION block (translated slides only, see below). |
+| `translationTextStyle` | `array` | Style for the TRANSLATION run only (translated slides only, see below). |
 | `imageOnly` | `bool` | Skip the text layer entirely (image-only slide). |
 | `media` | `string` | Foreground media filename. |
 | `background` | `array` | Background media layer (a media ACTION), e.g. `['path' => 'BACKGROUND.jpg', 'bundleRelative' => true]`. |
@@ -259,6 +261,43 @@ table keeps its historic all-white entries.
 Slides read back from a `.pro` file expose `getTextElementBounds()`,
 `getTextElementAlign()` and `getTextElementVerticalAlign()`, which resolve the
 first plain text element (skipping clock, timer and image elements).
+`TextElement::getBounds()`, `getAlign()` and `getVerticalAlign()` expose the same
+values per element, so a translated slide can be read back per block:
+
+```php
+$slide->getTextElements()[0]->getBounds();  // original block
+$slide->getTranslation()->getBounds();      // translation block
+```
+
+##### Translated slides: `translationBounds` / `translationTextStyle`
+
+On a slide with `translation` the generator emits TWO text elements. By default
+they use the historic two-line layout and SHARE `textStyle`:
+
+| Block | Default bounds | Default style |
+|-------|----------------|---------------|
+| original (`Orginal`) | `x:150, y:99.543, width:1620, height:182.946` | `textStyle` |
+| translation (`Deutsch`) | `x:150, y:303.166, width:1620, height:113.889` | `textStyle` |
+
+`textBounds` overrides the ORIGINAL box, `translationBounds` the TRANSLATION box
+and `translationTextStyle` replaces `textStyle` for the TRANSLATION run only —
+the original run keeps `textStyle` untouched. `translationTextStyle` takes the
+same keys as `textStyle` (`fontName`, `fontSize`, `bold`, `italic`, `underline`,
+`color`, `outline`, `align`, `verticalAlign`). Missing sub-keys fall back to
+their default, and omitting all three keys keeps the generated elements
+byte-identical to previously generated files.
+
+```php
+// Original on top in white, translation below in a smaller grey run
+[
+    'text'                 => 'Amazing grace',
+    'translation'          => 'Erstaunliche Gnade',
+    'textBounds'           => ['y' => 200, 'height' => 300],
+    'translationBounds'    => ['y' => 540, 'height' => 240],
+    'textStyle'            => ['fontSize' => 60],
+    'translationTextStyle' => ['fontSize' => 40, 'color' => [180, 180, 180], 'italic' => true],
+]
+```
 
 The colour is read back with `Slide::getTextColor()` (first plain text element)
 and `Slide::getTimerColor()` (timer element), both returning an `[r, g, b]`
